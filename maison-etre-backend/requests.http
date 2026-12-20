@@ -1,0 +1,169 @@
+### VS Code "REST Client" extension file. Click "Send Request" above any request.
+### Get a token first (see README, "Get a test token"), then paste it below.
+
+@base = http://localhost:4000/api
+@token = PASTE_ACCESS_TOKEN_HERE
+@adminToken = PASTE_ADMIN_ACCESS_TOKEN_HERE
+
+### Health
+GET {{base}}/health
+
+### Categories
+GET {{base}}/categories
+
+### Products: filters, search, sort, pagination
+GET {{base}}/products?category=women&sizes=M,L&minPrice=100&maxPrice=300&sort=price-asc&page=1&limit=12
+
+###
+GET {{base}}/products?q=wool&colors=Camel
+
+### One product (slug or id) and related
+GET {{base}}/products/linen-overshirt
+
+###
+GET {{base}}/products/linen-overshirt/related
+
+### Who am I
+GET {{base}}/me
+Authorization: Bearer {{token}}
+
+### Update my profile (only fullName and phone can be changed; role is never accepted)
+PATCH {{base}}/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "fullName": "Ann Example", "phone": "+91 99999 00000" }
+
+### Cart
+GET {{base}}/cart
+Authorization: Bearer {{token}}
+
+### Add to cart (replace productId with an id from GET /products)
+POST {{base}}/cart/items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "productId": "PRODUCT_ID", "size": "M", "color": "Sand", "quantity": 2 }
+
+### Change quantity (replace CART_ITEM_ID)
+PATCH {{base}}/cart/items/CART_ITEM_ID
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "quantity": 3 }
+
+### Remove one line / clear the cart
+DELETE {{base}}/cart/items/CART_ITEM_ID
+Authorization: Bearer {{token}}
+
+###
+DELETE {{base}}/cart
+Authorization: Bearer {{token}}
+
+### Addresses
+POST {{base}}/addresses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "fullName": "Ann Example", "line1": "12 Main Street", "city": "Chennai", "postalCode": "600001", "country": "IN", "isDefault": true }
+
+###
+GET {{base}}/addresses
+Authorization: Bearer {{token}}
+
+### Place an order from the current cart
+POST {{base}}/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "addressId": "ADDRESS_ID" }
+
+### My orders
+GET {{base}}/orders
+Authorization: Bearer {{token}}
+
+###
+GET {{base}}/orders/ORDER_ID
+Authorization: Bearer {{token}}
+
+### ---------- Admin (token of a user whose profiles.role = 'admin') ----------
+GET {{base}}/admin/products?status=all&q=coat
+Authorization: Bearer {{adminToken}}
+
+###
+POST {{base}}/admin/products
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "categoryId": "CATEGORY_ID",
+  "name": "Wool Overcoat",
+  "description": "Heavy wool overcoat.",
+  "price": 450,
+  "sizes": ["S", "M", "L"],
+  "colors": [{ "name": "Black", "hex": "#0a0a0a" }],
+  "stockQuantity": 20,
+  "images": [{ "url": "https://example.com/overcoat.jpg" }]
+}
+
+###
+PATCH {{base}}/admin/products/PRODUCT_ID
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "price": 430, "stockQuantity": 15 }
+
+### Archive (hide from the shop). Restore with PATCH { "isActive": true }
+DELETE {{base}}/admin/products/PRODUCT_ID
+Authorization: Bearer {{adminToken}}
+
+###
+POST {{base}}/admin/products/PRODUCT_ID/images
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "url": "https://example.com/back.jpg", "altText": "Back view", "isPrimary": false }
+
+
+### ---------- Orders (Cash on Delivery) ----------
+### Cancel my order (only while it is still "pending")
+POST {{base}}/orders/ORDER_ID/cancel
+Authorization: Bearer {{token}}
+
+### ---------- Admin: dashboard, orders, inventory ----------
+GET {{base}}/admin/dashboard
+Authorization: Bearer {{adminToken}}
+
+###
+GET {{base}}/admin/orders?status=pending&page=1&limit=20
+Authorization: Bearer {{adminToken}}
+
+### Search by order number or customer name
+GET {{base}}/admin/orders?q=10001
+Authorization: Bearer {{adminToken}}
+
+###
+GET {{base}}/admin/orders/ORDER_ID
+Authorization: Bearer {{adminToken}}
+
+### pending -> processing -> shipped -> delivered (cancelled is allowed until delivery)
+PATCH {{base}}/admin/orders/ORDER_ID/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "status": "processing" }
+
+### Inventory: +10 received, -2 written off. Never goes below zero.
+POST {{base}}/admin/products/PRODUCT_ID/stock
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "delta": 10 }
+
+###
+GET {{base}}/admin/products?stock=low
+Authorization: Bearer {{adminToken}}
+
+### Delete for good (order history is kept). Without ?permanent=true it only archives.
+DELETE {{base}}/admin/products/PRODUCT_ID?permanent=true
+Authorization: Bearer {{adminToken}}
