@@ -1,8 +1,0 @@
-import app from "./app.js";
-import { env } from "./config/env.js";
-
-const server = app.listen(env.PORT, () => console.log(`Maison Étre API listening on http://localhost:${env.PORT}/api`));
-
-for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, () => server.close(() => process.exit(0)));
-}
